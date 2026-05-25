@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>編みドットツール</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="canvas-stage">
+        <div id="canvasViewport" class="canvas-viewport">
+          <div class="canvas-hud" aria-hidden="true">
+            <p id="gridSummary" class="meta-chip">40 x 60</p>
+            <p id="zoomSummary" class="meta-chip">100%</p>
+          </div>
+          <p id="statusText" class="status-text" aria-live="polite"></p>
+          <div id="canvasLayers" class="canvas-layers">
+            <canvas id="cellsCanvas" width="640" height="960" aria-label="編み図ドット"></canvas>
+            <canvas id="gridCanvas" width="640" height="960" aria-hidden="true"></canvas>
+          </div>
+        </div>
+      </main>
+
+      <nav class="bottom-toolbar" aria-label="編集ツール">
+        <button id="drawToolButton" class="toolbar-button active" type="button" aria-pressed="true" aria-label="黒を打つ" title="黒を打つ">
+          <span class="toolbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 16.5 15.5 5l3.5 3.5L7.5 20H4v-3.5Z" />
+              <path d="M14 6.5 17.5 10" />
+            </svg>
+          </span>
+        </button>
+        <button id="eraseToolButton" class="toolbar-button" type="button" aria-pressed="false" aria-label="白に戻す" title="白に戻す">
+          <span class="toolbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 15 14.5 7.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L15 19H7.8a2 2 0 0 1-1.4-.6l-2-2a2 2 0 0 1 0-2.8L9 9" />
+              <path d="M13 19h7" />
+            </svg>
+          </span>
+        </button>
+        <button id="gridToggleButton" class="toolbar-button active" type="button" aria-pressed="true" aria-label="グリッド表示切替" title="グリッド表示切替">
+          <span class="toolbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 4h16v16H4z" />
+              <path d="M4 10h16M10 4v16M4 16h16M16 4v16" />
+            </svg>
+          </span>
+        </button>
+        <button id="zoomOutButton" class="toolbar-button" type="button" aria-label="縮小" title="縮小">
+          <span class="toolbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M8 11h6M16.2 16.2 20 20" />
+            </svg>
+          </span>
+        </button>
+        <button id="zoomInButton" class="toolbar-button" type="button" aria-label="拡大" title="拡大">
+          <span class="toolbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M11 8v6M8 11h6M16.2 16.2 20 20" />
+            </svg>
+          </span>
+        </button>
+        <button id="openSettingsButton" class="toolbar-button" type="button" aria-label="設定" title="設定">
+          <span class="toolbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 1 0 12 8.5Z" />
+              <path d="M19 12a7.9 7.9 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a7.5 7.5 0 0 0-1.8-1L14.4 3h-4.8l-.3 2.1a7.5 7.5 0 0 0-1.8 1l-2.4-1-2 3.4 2 1.5A7.9 7.9 0 0 0 5 12c0 .3 0 .7.1 1l-2 1.5 2 3.4 2.4-1a7.5 7.5 0 0 0 1.8 1l.3 2.1h4.8l.3-2.1a7.5 7.5 0 0 0 1.8-1l2.4 1 2-3.4-2-1.5c.1-.3.1-.7.1-1Z" />
+            </svg>
+          </span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="dialogBackdrop" class="dialog-backdrop" hidden></div>
+
+    <section id="settingsDialog" class="settings-dialog" aria-hidden="true" aria-labelledby="settingsTitle" hidden>
+      <div class="settings-header">
+        <div>
+          <p class="eyebrow">Settings</p>
+          <h2 id="settingsTitle">詳細設定</h2>
+        </div>
+        <button id="closeSettingsButton" class="ghost-button small-button" type="button" aria-label="設定を閉じる">閉じる</button>
+      </div>
+
+      <section class="settings-section">
+        <h3>グリッド</h3>
+        <div class="field-grid">
+          <label>
+            <span>横ドット数</span>
+            <input id="colsInput" type="number" min="1" max="300" step="1" inputmode="numeric" value="40" />
+          </label>
+          <label>
+            <span>縦ドット数</span>
+            <input id="rowsInput" type="number" min="1" max="300" step="1" inputmode="numeric" value="60" />
+          </label>
+          <label>
+            <span>セル幅</span>
+            <input id="cellWidthInput" type="number" min="2" max="80" step="1" inputmode="numeric" value="16" />
+          </label>
+          <label>
+            <span>セル高さ</span>
+            <input id="cellHeightInput" type="number" min="2" max="80" step="1" inputmode="numeric" value="16" />
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="applyGridButton" type="button">サイズ反映</button>
+          <button id="clearGridButton" class="ghost-button" type="button">全消去</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>表示と保存</h3>
+        <p class="helper-text">1本指で描画、2本指で視点移動、ズームは下のボタンで行います</p>
+        <div class="button-row">
+          <button id="resetViewButton" class="ghost-button" type="button">表示をリセット</button>
+          <button id="exportJpegButton" type="button">JPEG保存</button>
+          <button id="exportPngButton" class="ghost-button" type="button">PNG保存</button>
+        </div>
+      </section>
+    </section>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
